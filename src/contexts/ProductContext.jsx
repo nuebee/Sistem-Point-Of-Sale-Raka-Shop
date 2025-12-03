@@ -1,21 +1,7 @@
-import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
-import { Product, ProductContextType } from '../types';
+import React, { createContext, useContext, useReducer, useEffect } from 'react';
 import { getProductsApi, addProductApi, updateProductApi, deleteProductApi } from '../services/mockApi';
 
-interface ProductState {
-  products: Product[];
-  loading: boolean;
-}
-
-type ProductAction = 
-  | { type: 'LOADING_START' }
-  | { type: 'LOADING_END' }
-  | { type: 'SET_PRODUCTS'; payload: Product[] }
-  | { type: 'ADD_PRODUCT'; payload: Product }
-  | { type: 'UPDATE_PRODUCT'; payload: Product }
-  | { type: 'DELETE_PRODUCT'; payload: string };
-
-const productReducer = (state: ProductState, action: ProductAction): ProductState => {
+const productReducer = (state, action) => {
   switch (action.type) {
     case 'LOADING_START':
       return { ...state, loading: true };
@@ -40,9 +26,9 @@ const productReducer = (state: ProductState, action: ProductAction): ProductStat
   }
 };
 
-const ProductContext = createContext<ProductContextType | undefined>(undefined);
+const ProductContext = createContext();
 
-export const ProductProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+export const ProductProvider = ({ children }) => {
   const [state, dispatch] = useReducer(productReducer, { products: [], loading: false });
 
   const categories = React.useMemo(() => {
@@ -50,7 +36,7 @@ export const ProductProvider: React.FC<{ children: ReactNode }> = ({ children })
     return uniqueCategories.sort();
   }, [state.products]);
 
-  const addProduct = async (product: Omit<Product, 'id'>) => {
+  const addProduct = async (product) => {
     dispatch({ type: 'LOADING_START' });
     try {
       const newProduct = await addProductApi(product);
@@ -61,7 +47,7 @@ export const ProductProvider: React.FC<{ children: ReactNode }> = ({ children })
     }
   };
 
-  const updateProduct = async (id: string, updates: Partial<Product>) => {
+  const updateProduct = async (id, updates) => {
     dispatch({ type: 'LOADING_START' });
     try {
       const updatedProduct = await updateProductApi(id, updates);
@@ -74,7 +60,7 @@ export const ProductProvider: React.FC<{ children: ReactNode }> = ({ children })
     }
   };
 
-  const deleteProduct = async (id: string) => {
+  const deleteProduct = async (id) => {
     dispatch({ type: 'LOADING_START' });
     try {
       await deleteProductApi(id);
@@ -99,7 +85,7 @@ export const ProductProvider: React.FC<{ children: ReactNode }> = ({ children })
     loadProducts();
   }, []);
 
-  const value: ProductContextType = {
+  const value = {
     products: state.products,
     categories,
     addProduct,
@@ -115,7 +101,7 @@ export const ProductProvider: React.FC<{ children: ReactNode }> = ({ children })
   );
 };
 
-export const useProducts = (): ProductContextType => {
+export const useProducts = () => {
   const context = useContext(ProductContext);
   if (!context) {
     throw new Error('useProducts must be used within a ProductProvider');

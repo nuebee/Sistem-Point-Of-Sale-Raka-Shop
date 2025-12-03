@@ -1,21 +1,7 @@
-import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
-import { User, UserContextType } from '../types';
+import React, { createContext, useContext, useReducer, useEffect } from 'react';
 import { getUsersApi, addUserApi, updateUserApi, deleteUserApi } from '../services/mockApi';
 
-interface UserState {
-  users: User[];
-  loading: boolean;
-}
-
-type UserAction = 
-  | { type: 'LOADING_START' }
-  | { type: 'LOADING_END' }
-  | { type: 'SET_USERS'; payload: User[] }
-  | { type: 'ADD_USER'; payload: User }
-  | { type: 'UPDATE_USER'; payload: User }
-  | { type: 'DELETE_USER'; payload: string };
-
-const userReducer = (state: UserState, action: UserAction): UserState => {
+const userReducer = (state, action) => {
   switch (action.type) {
     case 'LOADING_START':
       return { ...state, loading: true };
@@ -40,12 +26,12 @@ const userReducer = (state: UserState, action: UserAction): UserState => {
   }
 };
 
-const UserContext = createContext<UserContextType | undefined>(undefined);
+const UserContext = createContext();
 
-export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+export const UserProvider = ({ children }) => {
   const [state, dispatch] = useReducer(userReducer, { users: [], loading: false });
 
-  const addUser = async (user: Omit<User, 'id'>) => {
+  const addUser = async (user) => {
     dispatch({ type: 'LOADING_START' });
     try {
       const newUser = await addUserApi(user);
@@ -56,7 +42,7 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
-  const updateUser = async (id: string, updates: Partial<User>) => {
+  const updateUser = async (id, updates) => {
     dispatch({ type: 'LOADING_START' });
     try {
       const updatedUser = await updateUserApi(id, updates);
@@ -69,7 +55,7 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
-  const deleteUser = async (id: string) => {
+  const deleteUser = async (id) => {
     dispatch({ type: 'LOADING_START' });
     try {
       await deleteUserApi(id);
@@ -94,7 +80,7 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     loadUsers();
   }, []);
 
-  const value: UserContextType = {
+  const value = {
     users: state.users,
     addUser,
     updateUser,
@@ -109,7 +95,7 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   );
 };
 
-export const useUsers = (): UserContextType => {
+export const useUsers = () => {
   const context = useContext(UserContext);
   if (!context) {
     throw new Error('useUsers must be used within a UserProvider');

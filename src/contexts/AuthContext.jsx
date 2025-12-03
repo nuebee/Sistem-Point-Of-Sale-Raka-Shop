@@ -1,39 +1,29 @@
-import React, { createContext, useContext, useReducer, ReactNode } from 'react';
-import { User, AuthContextType } from '../types';
+import React, { createContext, useContext, useReducer } from 'react';
 import { loginApi } from '../services/mockApi';
 
-interface AuthState {
-  user: User | null;
-  loading: boolean;
-}
-
-type AuthAction = 
-  | { type: 'LOGIN_START' }
-  | { type: 'LOGIN_SUCCESS'; payload: User }
-  | { type: 'LOGIN_FAILURE' }
-  | { type: 'LOGOUT' };
-
-const authReducer = (state: AuthState, action: AuthAction): AuthState => {
+const authReducer = (state, action) => {
   switch (action.type) {
     case 'LOGIN_START':
       return { ...state, loading: true };
     case 'LOGIN_SUCCESS':
-      return { user: action.payload, loading: false };
+      return { user: action.payload, loading: false, initialized: true };
     case 'LOGIN_FAILURE':
-      return { user: null, loading: false };
+      return { user: null, loading: false, initialized: true };
     case 'LOGOUT':
-      return { user: null, loading: false };
+      return { user: null, loading: false, initialized: true };
+    case 'INITIALIZE':
+      return { ...state, initialized: true };
     default:
       return state;
   }
 };
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const AuthContext = createContext();
 
-export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [state, dispatch] = useReducer(authReducer, { user: null, loading: false });
+export const AuthProvider = ({ children }) => {
+  const [state, dispatch] = useReducer(authReducer, { user: null, loading: false, initialized: false });
 
-  const login = async (username: string, password: string): Promise<boolean> => {
+  const login = async (username, password) => {
     dispatch({ type: 'LOGIN_START' });
     
     try {
@@ -55,6 +45,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const logout = () => {
     dispatch({ type: 'LOGOUT' });
     localStorage.removeItem('user');
+    localStorage.removeItem('token'); // Also remove the auth token
   };
 
   // Check if user is stored in localStorage on mount
@@ -63,14 +54,17 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (storedUser) {
       const user = JSON.parse(storedUser);
       dispatch({ type: 'LOGIN_SUCCESS', payload: user });
+    } else {
+      dispatch({ type: 'INITIALIZE' });
     }
   }, []);
 
-  const value: AuthContextType = {
+  const value = {
     user: state.user,
     login,
     logout,
-    loading: state.loading
+    loading: state.loading,
+    initialized: state.initialized
   };
 
   return (
@@ -80,7 +74,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   );
 };
 
-export const useAuth = (): AuthContextType => {
+export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
     throw new Error('useAuth must be used within an AuthProvider');

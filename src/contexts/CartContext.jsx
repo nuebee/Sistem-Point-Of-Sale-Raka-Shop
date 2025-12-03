@@ -1,17 +1,6 @@
-import React, { createContext, useContext, useReducer, ReactNode } from 'react';
-import { CartItem, Product, CartContextType } from '../types';
+import React, { createContext, useContext, useReducer } from 'react';
 
-interface CartState {
-  items: CartItem[];
-}
-
-type CartAction = 
-  | { type: 'ADD_ITEM'; payload: Product }
-  | { type: 'REMOVE_ITEM'; payload: string }
-  | { type: 'UPDATE_QUANTITY'; payload: { productId: string; quantity: number } }
-  | { type: 'CLEAR_CART' };
-
-const cartReducer = (state: CartState, action: CartAction): CartState => {
+const cartReducer = (state, action) => {
   switch (action.type) {
     case 'ADD_ITEM': {
       const existingItem = state.items.find(item => item.product.id === action.payload.id);
@@ -49,20 +38,20 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
   }
 };
 
-const CartContext = createContext<CartContextType | undefined>(undefined);
+const CartContext = createContext();
 
-export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+export const CartProvider = ({ children }) => {
   const [state, dispatch] = useReducer(cartReducer, { items: [] });
 
-  const addItem = (product: Product) => {
+  const addItem = (product) => {
     dispatch({ type: 'ADD_ITEM', payload: product });
   };
 
-  const removeItem = (productId: string) => {
+  const removeItem = (productId) => {
     dispatch({ type: 'REMOVE_ITEM', payload: productId });
   };
 
-  const updateQuantity = (productId: string, quantity: number) => {
+  const updateQuantity = (productId, quantity) => {
     dispatch({ type: 'UPDATE_QUANTITY', payload: { productId, quantity } });
   };
 
@@ -72,7 +61,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const total = state.items.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
 
-  const value: CartContextType = {
+  const value = {
     items: state.items,
     addItem,
     removeItem,
@@ -88,7 +77,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   );
 };
 
-export const useCart = (): CartContextType => {
+export const useCart = () => {
   const context = useContext(CartContext);
   if (!context) {
     throw new Error('useCart must be used within a CartProvider');

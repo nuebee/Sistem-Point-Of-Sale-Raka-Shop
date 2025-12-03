@@ -1,16 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, CheckCircle, AlertCircle, XCircle, Info } from 'lucide-react';
 
-interface NotificationProps {
-  type: 'success' | 'error' | 'warning' | 'info';
-  message: string;
-  isVisible: boolean;
-  onClose: () => void;
-  autoClose?: boolean;
-  duration?: number;
-}
-
-export const Notification: React.FC<NotificationProps> = ({
+export const Notification = ({
   type,
   message,
   isVisible,

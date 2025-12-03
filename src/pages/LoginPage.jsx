@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Store, Eye, EyeOff, Loader2 } from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
-import { Notification } from '../components/Notification';
+import { useAuth } from '../contexts/AuthContext.jsx';
+import { useShop } from '../contexts/ShopContext.jsx';
+import { Notification } from '../components/Notification.jsx';
 
-export const LoginPage: React.FC = () => {
+export const LoginPage = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -12,6 +13,7 @@ export const LoginPage: React.FC = () => {
   const [showError, setShowError] = useState(false);
   
   const { login, loading, user } = useAuth();
+  const { settings: shopSettings } = useShop();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -20,7 +22,7 @@ export const LoginPage: React.FC = () => {
     }
   }, [user, navigate]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setShowError(false);
@@ -53,7 +55,7 @@ export const LoginPage: React.FC = () => {
             <Store className="h-10 w-10 text-white" />
           </div>
           <h2 className="mt-6 text-center text-3xl font-bold text-gray-900">
-            Raka Shop POS
+            {shopSettings?.name || 'Raka Shop'} POS
           </h2>
           <p className="mt-2 text-center text-sm text-gray-600">
             Masuk ke sistem Point of Sale

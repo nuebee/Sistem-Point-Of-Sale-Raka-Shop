@@ -5,6 +5,17 @@ export interface User {
   name: string;
 }
 
+export interface Customer {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  address?: string;
+  memberSince?: string;
+  totalSpent?: number;
+  isActive: boolean;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -69,4 +80,10 @@ export interface ProductContextType {
   updateProduct: (id: string, product: Partial<Product>) => void;
   deleteProduct: (id: string) => void;
   loading: boolean;
+}
+
+export interface ResetSalesResponse {
+  success: boolean;
+  message: string;
+  deletedCount: number;
 }

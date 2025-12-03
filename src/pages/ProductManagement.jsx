@@ -1,21 +1,24 @@
 import React, { useState } from 'react';
 import { Plus, Edit, Trash2, Eye, EyeOff, Search } from 'lucide-react';
-import { useProducts } from '../contexts/ProductContext';
-import { Product } from '../types';
-import { formatCurrency } from '../utils/format';
-import { Modal } from '../components/Modal';
-import { Notification } from '../components/Notification';
+import { useProducts } from '../contexts/ProductContext.jsx';
+import { formatCurrency } from '../utils/format.js';
+import { Modal } from '../components/Modal.jsx';
+import { Notification } from '../components/Notification.jsx';
+import { ConfirmationModal } from '../components/ConfirmationModal.jsx';
+import { useConfirm } from '../hooks/useConfirm.js';
 
-export const ProductManagement: React.FC = () => {
+export const ProductManagement = () => {
   const { products, categories, addProduct, updateProduct, deleteProduct, loading } = useProducts();
+  const { confirm, confirmState, closeConfirm } = useConfirm();
   
   const [showModal, setShowModal] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [editingProduct, setEditingProduct] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
-  const [notification, setNotification] = useState({ show: false, type: 'success' as const, message: '' });
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string>('');
+  const [selectedStatus, setSelectedStatus] = useState(''); // '' for all, 'active', 'inactive'
+  const [notification, setNotification] = useState({ show: false, type: 'success', message: '' });
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState('');
   const [priceError, setPriceError] = useState('');
   
   const [formData, setFormData] = useState({
@@ -31,7 +34,10 @@ export const ProductManagement: React.FC = () => {
   const filteredProducts = products.filter(product => {
     const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory = !selectedCategory || product.category === selectedCategory;
-    return matchesSearch && matchesCategory;
+    const matchesStatus = !selectedStatus || 
+                         (selectedStatus === 'active' && product.isActive) || 
+                         (selectedStatus === 'inactive' && !product.isActive);
+    return matchesSearch && matchesCategory && matchesStatus;
   });
 
   const openAddModal = () => {
@@ -51,7 +57,7 @@ export const ProductManagement: React.FC = () => {
     setShowModal(true);
   };
 
-  const openEditModal = (product: Product) => {
+  const openEditModal = (product) => {
     setEditingProduct(product);
     setImageFile(null);
     setImagePreview(product.image);
@@ -68,7 +74,7 @@ export const ProductManagement: React.FC = () => {
     setShowModal(true);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     
     try {
@@ -97,26 +103,33 @@ export const ProductManagement: React.FC = () => {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm('Apakah Anda yakin ingin menghapus produk ini?')) {
-      try {
-        await deleteProduct(id);
-        setNotification({
-          show: true,
-          type: 'success',
-          message: 'Produk berhasil dihapus!'
-        });
-      } catch (error) {
-        setNotification({
-          show: true,
-          type: 'error',
-          message: 'Gagal menghapus produk!'
-        });
+  const handleDelete = async (id, productName) => {
+    await confirm({
+      title: 'Hapus Produk',
+      message: `Apakah Anda yakin ingin menghapus produk "${productName}"? Tindakan ini tidak dapat dibatalkan.`,
+      confirmText: 'Hapus',
+      cancelText: 'Batal',
+      type: 'danger',
+      onConfirm: async () => {
+        try {
+          await deleteProduct(id);
+          setNotification({
+            show: true,
+            type: 'success',
+            message: 'Produk berhasil dihapus!'
+          });
+        } catch (error) {
+          setNotification({
+            show: true,
+            type: 'error',
+            message: 'Gagal menghapus produk!'
+          });
+        }
       }
-    }
+    });
   };
 
-  const toggleProductStatus = async (product: Product) => {
+  const toggleProductStatus = async (product) => {
     try {
       await updateProduct(product.id, { isActive: !product.isActive });
       setNotification({
@@ -133,7 +146,7 @@ export const ProductManagement: React.FC = () => {
     }
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -162,7 +175,7 @@ export const ProductManagement: React.FC = () => {
     // Convert to base64
     const reader = new FileReader();
     reader.onload = (event) => {
-      const base64String = event.target?.result as string;
+      const base64String = event.target?.result;
       setImagePreview(base64String);
       setFormData({ ...formData, image: base64String });
     };
@@ -216,6 +229,15 @@ export const ProductManagement: React.FC = () => {
               <option key={category} value={category}>{category}</option>
             ))}
           </select>
+          <select
+            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
+            value={selectedStatus}
+            onChange={(e) => setSelectedStatus(e.target.value)}
+          >
+            <option value="">Semua Status</option>
+            <option value="active">Aktif</option>
+            <option value="inactive">Tidak Aktif</option>
+          </select>
         </div>
       </div>
 
@@ -223,7 +245,7 @@ export const ProductManagement: React.FC = () => {
       <div className="bg-white rounded-lg shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
+            <thead className="bg-white">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Produk
@@ -301,7 +323,7 @@ export const ProductManagement: React.FC = () => {
                       {product.isActive ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                     <button
-                      onClick={() => handleDelete(product.id)}
+                      onClick={() => handleDelete(product.id, product.name)}
                       className="text-red-600 hover:text-red-900"
                       title="Hapus"
                     >
@@ -363,6 +385,13 @@ export const ProductManagement: React.FC = () => {
                 value={formData.price}
                 onChange={(e) => setFormData({ ...formData, price: parseInt(e.target.value) || 0 })}
               />
+              {/* Display formatted price */}
+              <div className="mt-2 text-sm">
+                <span className="text-gray-600">Harga: </span>
+                <span className="font-semibold text-green-600">
+                  {formData.price ? formatCurrency(parseInt(formData.price) || 0) : 'Rp 0'}
+                </span>
+              </div>
             </div>
 
             <div>
@@ -469,6 +498,19 @@ export const ProductManagement: React.FC = () => {
           </div>
         </form>
       </Modal>
+
+      {/* Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={confirmState.isOpen}
+        onClose={closeConfirm}
+        onConfirm={confirmState.onConfirm}
+        title={confirmState.title}
+        message={confirmState.message}
+        confirmText={confirmState.confirmText}
+        cancelText={confirmState.cancelText}
+        type={confirmState.type}
+        loading={confirmState.loading}
+      />
     </div>
   );
 };

@@ -1,25 +1,27 @@
 import React, { useState } from 'react';
 import { Plus, Edit, Trash2, Search, User as UserIcon } from 'lucide-react';
-import { useUsers } from '../contexts/UserContext';
-import { useAuth } from '../contexts/AuthContext';
-import { User } from '../types';
-import { Modal } from '../components/Modal';
-import { Notification } from '../components/Notification';
+import { useUsers } from '../contexts/UserContext.jsx';
+import { useAuth } from '../contexts/AuthContext.jsx';
+import { Modal } from '../components/Modal.jsx';
+import { Notification } from '../components/Notification.jsx';
+import { ConfirmationModal } from '../components/ConfirmationModal.jsx';
+import { useConfirm } from '../hooks/useConfirm.js';
 
-export const UserManagement: React.FC = () => {
+export const UserManagement = () => {
   const { users, addUser, updateUser, deleteUser, loading } = useUsers();
   const { user: currentUser } = useAuth();
+  const { confirm, confirmState, closeConfirm } = useConfirm();
   
   const [showModal, setShowModal] = useState(false);
-  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [editingUser, setEditingUser] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [notification, setNotification] = useState({ show: false, type: 'success' as const, message: '' });
+  const [notification, setNotification] = useState({ show: false, type: 'success', message: '' });
   const [showPasswordField, setShowPasswordField] = useState(false);
   
   const [formData, setFormData] = useState({
     username: '',
     name: '',
-    role: 'kasir' as 'kasir' | 'pemilik'
+    role: 'kasir'
   });
 
   const filteredUsers = users.filter(user => {
@@ -38,7 +40,7 @@ export const UserManagement: React.FC = () => {
     setShowModal(true);
   };
 
-  const openEditModal = (user: User) => {
+  const openEditModal = (user) => {
     setEditingUser(user);
     setFormData({
       username: user.username,
@@ -48,7 +50,7 @@ export const UserManagement: React.FC = () => {
     setShowModal(true);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     
     if (!formData.username.trim() || !formData.name.trim()) {
@@ -81,12 +83,12 @@ export const UserManagement: React.FC = () => {
       setNotification({
         show: true,
         type: 'error',
-        message: error instanceof Error ? error.message : 'Gagal menyimpan user!'
+        message: error.message || 'Gagal menyimpan user!'
       });
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id, userName) => {
     if (id === currentUser?.id) {
       setNotification({
         show: true,
@@ -96,22 +98,29 @@ export const UserManagement: React.FC = () => {
       return;
     }
 
-    if (window.confirm('Apakah Anda yakin ingin menghapus user ini?')) {
-      try {
-        await deleteUser(id);
-        setNotification({
-          show: true,
-          type: 'success',
-          message: 'User berhasil dihapus!'
-        });
-      } catch (error) {
-        setNotification({
-          show: true,
-          type: 'error',
-          message: 'Gagal menghapus user!'
-        });
+    await confirm({
+      title: 'Hapus User',
+      message: `Apakah Anda yakin ingin menghapus user "${userName}"? Tindakan ini tidak dapat dibatalkan.`,
+      confirmText: 'Hapus',
+      cancelText: 'Batal',
+      type: 'danger',
+      onConfirm: async () => {
+        try {
+          await deleteUser(id);
+          setNotification({
+            show: true,
+            type: 'success',
+            message: 'User berhasil dihapus!'
+          });
+        } catch (error) {
+          setNotification({
+            show: true,
+            type: 'error',
+            message: 'Gagal menghapus user!'
+          });
+        }
       }
-    }
+    });
   };
 
   return (
@@ -155,7 +164,7 @@ export const UserManagement: React.FC = () => {
       <div className="bg-white rounded-lg shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
+            <thead className="bg-white">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   User
@@ -209,7 +218,7 @@ export const UserManagement: React.FC = () => {
                     </button>
                     {user.id !== currentUser?.id && (
                       <button
-                        onClick={() => handleDelete(user.id)}
+                        onClick={() => handleDelete(user.id, user.name)}
                         className="text-red-600 hover:text-red-900"
                         title="Hapus"
                       >
@@ -273,7 +282,7 @@ export const UserManagement: React.FC = () => {
             <select
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
               value={formData.role}
-              onChange={(e) => setFormData({ ...formData, role: e.target.value as 'kasir' | 'pemilik' })}
+              onChange={(e) => setFormData({ ...formData, role: e.target.value })}
             >
               <option value="kasir">Kasir</option>
               <option value="pemilik">Pemilik</option>
@@ -352,6 +361,19 @@ export const UserManagement: React.FC = () => {
           </div>
         </form>
       </Modal>
+
+      {/* Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={confirmState.isOpen}
+        onClose={closeConfirm}
+        onConfirm={confirmState.onConfirm}
+        title={confirmState.title}
+        message={confirmState.message}
+        confirmText={confirmState.confirmText}
+        cancelText={confirmState.cancelText}
+        type={confirmState.type}
+        loading={confirmState.loading}
+      />
     </div>
   );
 };
